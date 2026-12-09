@@ -31,35 +31,35 @@
   const VIDEO_FLAG_CLEAR   = 0x04;
   const VIDEO_FLAG_NO_ACK  = 0x08;
 
-  // --- 20 Gotcha Expressions & 4 Personality Packs ---
+  // --- 20 Gotcha Expressions & 4 Personality Packs (exact match with firmware/include/protocol.h MochiExpression 0..19) ---
   const EXPRESSIONS = [
-    { id: 0,  name: 'NORMAL',    glyph: '• •', pack: 1 },
-    { id: 1,  name: 'HAPPY',     glyph: '^ ^', pack: 1 },
-    { id: 2,  name: 'WINK',      glyph: '• >', pack: 1 },
-    { id: 3,  name: 'LOVE',      glyph: '♥ ♥', pack: 1 },
-    { id: 4,  name: 'STARRY',    glyph: '✦ ✦', pack: 1 },
-    { id: 5,  name: 'BLUSH',     glyph: '⁄• •⁄', pack: 1 },
-    { id: 6,  name: 'SLEEPY',    glyph: '- -', pack: 3 },
-    { id: 7,  name: 'DIZZY',     glyph: '@ @', pack: 2 },
-    { id: 8,  name: 'CRY',       glyph: 'T_T', pack: 3 },
-    { id: 9,  name: 'ANGRY',     glyph: '` ´', pack: 2 },
-    { id: 10, name: 'SURPRISED', glyph: 'O O', pack: 2 },
-    { id: 11, name: 'SMUG',      glyph: '¬ ¬', pack: 2 },
-    { id: 12, name: 'SHY',       glyph: '> <', pack: 1 },
-    { id: 13, name: 'DEADPAN',   glyph: '— —', pack: 3 },
-    { id: 14, name: 'SPARKLE',   glyph: '✧ ✧', pack: 1 },
-    { id: 15, name: 'BORED',     glyph: '¬_¬', pack: 3 },
-    { id: 16, name: 'FOCUSED',   glyph: '■ ■', pack: 3 },
-    { id: 17, name: 'PANIC',     glyph: '°□°', pack: 2 },
-    { id: 18, name: 'GLITCH',    glyph: '# %', pack: 2 },
-    { id: 19, name: 'UWU',       glyph: 'uωu', pack: 1 }
+    { id: 0,  name: 'SLEEPY',    glyph: '- -', pack: 1 },
+    { id: 1,  name: 'AWAKE',     glyph: '• •', pack: 1 },
+    { id: 2,  name: 'BLINK',     glyph: '— —', pack: 1 },
+    { id: 3,  name: 'HAPPY',     glyph: '^ ^', pack: 1 },
+    { id: 4,  name: 'WINK',      glyph: 'O ^', pack: 1 },
+    { id: 5,  name: 'GOTCHA 0',  glyph: '0-0', pack: 2 },
+    { id: 6,  name: 'WINGED',    glyph: '» «', pack: 2 },
+    { id: 7,  name: 'STARRY',    glyph: '✦ ✦', pack: 1 },
+    { id: 8,  name: 'SPARKLE',   glyph: '✧ ✧', pack: 1 },
+    { id: 9,  name: 'HYPNO',     glyph: '@ @', pack: 2 },
+    { id: 10, name: 'BORED',     glyph: '¬_¬', pack: 3 },
+    { id: 11, name: 'SHADES',    glyph: '■-■', pack: 2 },
+    { id: 12, name: 'SMUG',      glyph: '¬ ‿', pack: 3 },
+    { id: 13, name: 'MECHA',     glyph: '▲ ▲', pack: 2 },
+    { id: 14, name: 'SLANT',     glyph: '\\ /', pack: 2 },
+    { id: 15, name: 'FLAME',     glyph: '🔥',  pack: 3 },
+    { id: 16, name: 'CRYING',    glyph: 'T_T', pack: 3 },
+    { id: 17, name: 'SKEPTIC',   glyph: '•_~', pack: 3 },
+    { id: 18, name: 'ROBO',      glyph: '[-]', pack: 2 },
+    { id: 19, name: 'DOTS',      glyph: '· ·', pack: 3 }
   ];
 
   const PACKS = [
     { id: 0, name: 'ALL (20)' },
-    { id: 1, name: 'SWEET' },
-    { id: 2, name: 'CHAOS' },
-    { id: 3, name: 'CHILL' }
+    { id: 1, name: 'POOKIE' },
+    { id: 2, name: 'CYBER' },
+    { id: 3, name: 'MEME' }
   ];
 
   const SHADERS = [
@@ -1197,16 +1197,21 @@
     saveCombo() {
       haptic(18);
       const steps = state.combos[state.comboSlot];
+      // Exact 10-byte OwnerSetComboCmd layout (firmware/include/protocol.h)
       const pkt = new Uint8Array(10);
       pkt[0] = OP_SET_COMBO;
-      pkt[1] = (state.comboSlot & 1) | 0x06; // preview + save NVS
-      steps.forEach((st, idx) => {
-        pkt[2 + idx * 2] = st.expr;
-        pkt[3 + idx * 2] = Math.max(1, Math.min(50, Math.round(st.ms / 100)));
-      });
+      pkt[1] = state.comboSlot & 1;
+      pkt[2] = Math.max(2, Math.min(4, steps.length));
+      for (let i = 0; i < 4; i++) {
+        pkt[3 + i] = steps[i] ? (steps[i].expr % 20) : 3;
+      }
+      const avgDur100 = Math.max(3, Math.min(15, Math.round((steps[0]?.ms || 500) / 100)));
+      pkt[7] = avgDur100;
+      pkt[8] = 0xFF; // COMBO_SHADER_KEEP
+      pkt[9] = 0x03; // COMBO_FLAG_PREVIEW | COMBO_FLAG_SAVE_NVS
       sendBlePacket(pkt);
       this.previewCombo();
-      showToast(`Combo Slot #${state.comboSlot + 1} saved to NVS!`);
+      showToast(`Combo Slot #${state.comboSlot + 1} saved to NVS (10B)!`);
     },
 
     toggleServerPreview() {
@@ -1235,19 +1240,21 @@
       const port = Number(document.getElementById('srvPort').value) || 9876;
 
       if (ssid) {
-        const wPkt = new Uint8Array(97);
+        // Exact 65-byte OwnerSetWifiCredsCmd: [0x16, ssid[32], pass[32]]
+        const wPkt = new Uint8Array(65);
         wPkt[0] = OP_SET_WIFI;
-        wPkt.set(new TextEncoder().encode(ssid.slice(0, 32)), 1);
-        wPkt.set(new TextEncoder().encode(pass.slice(0, 63)), 33);
+        wPkt.set(new TextEncoder().encode(ssid).subarray(0, 31), 1);
+        wPkt.set(new TextEncoder().encode(pass).subarray(0, 31), 33);
         sendBlePacket(wPkt);
       }
       if (host) {
-        const tPkt = new Uint8Array(100);
+        // Exact 84-byte OwnerSetServerTargetCmd: [0x17, slot, port_lo, port_hi, host[48], token[32]]
+        const tPkt = new Uint8Array(84);
         tPkt[0] = OP_SET_SRV_TARGET;
         tPkt[1] = 0;
         tPkt[2] = port & 0xFF;
         tPkt[3] = (port >> 8) & 0xFF;
-        tPkt.set(new TextEncoder().encode(host.slice(0, 63)), 4);
+        tPkt.set(new TextEncoder().encode(host).subarray(0, 47), 4);
         sendBlePacket(tPkt);
       }
       sendBlePacket(new Uint8Array([OP_SET_SRV_MON, 1]));
