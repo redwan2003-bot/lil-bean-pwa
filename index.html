@@ -1,0 +1,966 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Lil Bean</title>
+  <meta name="description" content="LB-01 Tactile × DeerFlow Companion for Tatai" />
+  <meta name="theme-color" content="#211B19" />
+
+  <!-- iOS Standalone Home Screen PWA Meta Tags -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Lil Bean" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png" />
+  <link rel="manifest" href="./manifest.json" />
+
+  <style>
+    :root {
+      --oled-bg: #211B19;
+      --oled-white: #F5F0EB;
+      --oled-muted: #9A8F88;
+      --rose: #FF5A6E;
+      --coral: #FF4D5E;
+      --emerald: #10B981;
+      --amber: #F59E0B;
+      --tile-bg: #141518;
+      --tile-border: rgba(255,255,255,0.08);
+      --chassis-bg: #E3DFD9;
+      --chassis-fg: #2D2623;
+      --chassis-sub: #746A63;
+      --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+    }
+
+    body.skin-obsidian {
+      --chassis-bg: #17181C;
+      --chassis-fg: #ECE8E2;
+      --chassis-sub: #8E929E;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100%;
+      background: #171413;
+      font-family: var(--sans);
+      color: var(--oled-white);
+      overscroll-behavior-y: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    input, textarea {
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    .app-shell {
+      max-width: 460px;
+      min-height: 100dvh;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      background: var(--chassis-bg);
+      box-shadow: 0 0 40px rgba(0,0,0,0.6);
+      position: relative;
+    }
+
+    /* TOP ZONE: RECESSED 128x64 DOT-MATRIX OLED WINDOW */
+    .oled-zone {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background-color: var(--oled-bg);
+      background-image:
+        linear-gradient(rgba(255, 255, 255, 0.028) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.028) 1px, transparent 1px);
+      background-size: 4px 4px;
+      padding: calc(env(safe-area-inset-top, 10px) + 10px) 16px 12px 16px;
+      box-shadow: inset 0 -8px 20px rgba(0, 0, 0, 0.72);
+      border-bottom: 1px solid #0e0b0a;
+    }
+
+    .oled-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      color: #BFB5AE;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-weight: 700;
+    }
+
+    .led-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--emerald);
+      box-shadow: 0 0 8px var(--emerald);
+      display: inline-block;
+    }
+    .led-dot.demo {
+      background: var(--rose);
+      box-shadow: 0 0 8px var(--rose);
+    }
+    .led-dot.offline {
+      background: #78716c;
+      box-shadow: none;
+    }
+
+    .oled-canvas-wrap {
+      margin: 10px auto 8px auto;
+      width: 100%;
+      max-width: 320px;
+      aspect-ratio: 2 / 1;
+      background: #120E0D;
+      border-radius: 12px;
+      border: 1.5px solid rgba(255,255,255,0.09);
+      box-shadow: inset 0 4px 14px rgba(0,0,0,0.85), 0 1px 0 rgba(255,255,255,0.06);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 6px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    #oledCanvas {
+      width: 100%;
+      height: 100%;
+      image-rendering: pixelated;
+      border-radius: 6px;
+    }
+
+    .oled-bottom-row {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      font-family: var(--mono);
+      font-size: 11px;
+    }
+
+    .oled-channel {
+      color: #8E827B;
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .oled-headline {
+      color: var(--oled-white);
+      text-shadow: 0 0 6px rgba(245, 240, 235, 0.35);
+      font-weight: 700;
+      font-size: 12.5px;
+      letter-spacing: 0.06em;
+      margin-top: 2px;
+    }
+
+    .oled-badge {
+      color: var(--rose);
+      text-shadow: 0 0 8px rgba(255, 90, 110, 0.6);
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      font-size: 11px;
+    }
+
+    /* MIDDLE SEAM: 4 PIANO KEYS + KNURLED METALLIC SEAM */
+    .seam-wrap {
+      position: sticky;
+      top: 0;
+      z-index: 29;
+    }
+
+    .piano-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1px;
+      background: #7A726B;
+      border-top: 1px solid #57504B;
+      border-bottom: 1px solid #57504B;
+    }
+
+    .piano-key {
+      appearance: none;
+      border: none;
+      cursor: pointer;
+      padding: 11px 4px;
+      background: linear-gradient(180deg, #ECE8E2 0%, #DCD6CE 100%);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.85), 0 2px 3px rgba(0,0,0,0.18);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: all 0.12s ease;
+    }
+
+    body.skin-obsidian .piano-key {
+      background: linear-gradient(180deg, #272930 0%, #1D1F25 100%);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.09);
+    }
+
+    .piano-key span.lbl {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      color: #2D2623;
+    }
+
+    body.skin-obsidian .piano-key span.lbl {
+      color: #E5E1DB;
+    }
+
+    .piano-key.active {
+      background: linear-gradient(180deg, #CFC9C1 0%, #DED9D2 100%);
+      box-shadow: inset 0 3px 6px rgba(0,0,0,0.28);
+      transform: translateY(0.5px);
+    }
+
+    body.skin-obsidian .piano-key.active {
+      background: linear-gradient(180deg, #15161B 0%, #202229 100%);
+      box-shadow: inset 0 3px 7px rgba(0,0,0,0.65);
+    }
+
+    .piano-led {
+      width: 20px;
+      height: 3.5px;
+      border-radius: 99px;
+      background: #B5ADA5;
+      transition: all 0.15s ease;
+    }
+
+    body.skin-obsidian .piano-led {
+      background: #3A3D47;
+    }
+
+    .piano-key.active .piano-led {
+      background: var(--rose);
+      box-shadow: 0 0 7px var(--rose);
+    }
+
+    .knurled-seam {
+      height: 6px;
+      background: repeating-linear-gradient(
+        90deg,
+        #9E958E 0px,
+        #9E958E 2px,
+        #CFC8C0 2px,
+        #CFC8C0 4px
+      );
+      border-bottom: 1px solid rgba(0,0,0,0.22);
+    }
+
+    body.skin-obsidian .knurled-seam {
+      background: repeating-linear-gradient(
+        90deg,
+        #22242B 0px,
+        #22242B 2px,
+        #32353F 2px,
+        #32353F 4px
+      );
+    }
+
+    /* BOTTOM HARDWARE CHASSIS */
+    .chassis-body {
+      flex: 1;
+      background-color: var(--chassis-bg);
+      background-image:
+        radial-gradient(rgba(60, 50, 45, 0.09) 1px, transparent 0),
+        radial-gradient(rgba(120, 100, 90, 0.07) 1px, transparent 0);
+      background-size: 18px 18px;
+      background-position: 0 0, 9px 9px;
+      padding: 12px 14px calc(env(safe-area-inset-bottom, 16px) + 22px) 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .chassis-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: var(--chassis-sub);
+      padding: 0 2px;
+    }
+
+    .screw {
+      display: inline-flex;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #b9b2aa, #857e77);
+      border: 1px solid rgba(0,0,0,0.35);
+      align-items: center;
+      justify-content: center;
+      font-size: 8px;
+      color: #3d3733;
+      font-weight: 900;
+    }
+
+    /* iOS Add-to-Home-Screen Banner */
+    .a2hs-banner {
+      background: linear-gradient(135deg, #1E1918, #2B2120);
+      border: 1px solid rgba(255, 90, 110, 0.45);
+      border-radius: 16px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: 0 6px 14px rgba(0,0,0,0.2);
+    }
+
+    .a2hs-banner.hidden {
+      display: none;
+    }
+
+    .toast-bar {
+      background: #1B1D22;
+      border: 1px solid rgba(255, 90, 110, 0.4);
+      color: var(--oled-white);
+      font-family: var(--mono);
+      font-size: 11px;
+      padding: 8px 12px;
+      border-radius: 12px;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .toast-bar.visible {
+      display: flex;
+    }
+
+    /* DEERFLOW TILES */
+    .tile {
+      background: var(--tile-bg);
+      border: 1px solid var(--tile-border);
+      border-radius: 18px;
+      padding: 14px;
+      box-shadow: 0 6px 14px rgba(0,0,0,0.22), inset 0 1px 0 rgba(255,255,255,0.05);
+    }
+
+    .tile-hdr {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      gap: 8px;
+    }
+
+    .tile-title {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      color: var(--rose);
+      text-transform: uppercase;
+    }
+
+    .tile-sub {
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--oled-muted);
+    }
+
+    .bento-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .metric-big {
+      font-family: var(--mono);
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--oled-white);
+      margin: 4px 0 2px 0;
+    }
+
+    /* TACTILE BUTTONS */
+    .btn-coral {
+      appearance: none;
+      border: none;
+      cursor: pointer;
+      width: 100%;
+      padding: 13px 16px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #FF6678 0%, #E93D52 100%);
+      color: #fff;
+      font-family: var(--mono);
+      font-size: 12.5px;
+      font-weight: 800;
+      letter-spacing: 0.07em;
+      box-shadow: 0 5px 14px rgba(233, 61, 82, 0.38), inset 0 1px 0 rgba(255,255,255,0.35);
+      transition: transform 0.1s ease;
+    }
+    .btn-coral:active {
+      transform: scale(0.97);
+    }
+
+    .btn-dark {
+      appearance: none;
+      border: 1px solid rgba(255,255,255,0.12);
+      cursor: pointer;
+      padding: 9px 12px;
+      border-radius: 11px;
+      background: #22242B;
+      color: var(--oled-white);
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      transition: all 0.12s ease;
+    }
+    .btn-dark:active {
+      transform: scale(0.96);
+    }
+    .btn-dark.active {
+      background: var(--rose);
+      border-color: var(--rose);
+      color: #fff;
+      box-shadow: 0 0 10px rgba(255, 90, 110, 0.45);
+    }
+
+    .chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .chip {
+      appearance: none;
+      border: 1px solid rgba(255,255,255,0.11);
+      background: #1E2027;
+      color: #CFC8C2;
+      font-family: var(--mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 7px 10px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+    .chip.active {
+      background: var(--rose);
+      border-color: var(--rose);
+      color: #fff;
+      box-shadow: 0 0 8px rgba(255, 90, 110, 0.45);
+    }
+
+    .expr-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 7px;
+    }
+
+    .expr-btn {
+      appearance: none;
+      border: 1px solid rgba(255,255,255,0.09);
+      background: #1B1D23;
+      border-radius: 12px;
+      padding: 8px 4px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      color: var(--oled-white);
+      font-family: var(--mono);
+      transition: all 0.12s ease;
+    }
+    .expr-btn .glyph {
+      font-size: 12px;
+      font-weight: 800;
+      color: #FFD5DC;
+    }
+    .expr-btn .ename {
+      font-size: 9.5px;
+      color: #A9A19B;
+      letter-spacing: 0.03em;
+    }
+    .expr-btn.active {
+      background: rgba(255, 90, 110, 0.2);
+      border-color: var(--rose);
+      box-shadow: 0 0 10px rgba(255, 90, 110, 0.28);
+    }
+    .expr-btn.active .ename {
+      color: #fff;
+      font-weight: 800;
+    }
+
+    /* INPUTS */
+    .inp {
+      width: 100%;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 10px;
+      padding: 9px 11px;
+      color: var(--oled-white);
+      font-family: var(--mono);
+      font-size: 12px;
+      outline: none;
+    }
+    .inp:focus {
+      border-color: var(--rose);
+    }
+
+    /* ROTARY JOG WHEEL */
+    .jog-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 8px 0 4px 0;
+    }
+
+    .jog-wheel {
+      width: 176px;
+      height: 176px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #353842, #181A20 75%);
+      border: 4px solid #2A2D36;
+      box-shadow: 0 10px 24px rgba(0,0,0,0.5), inset 0 2px 4px rgba(255,255,255,0.12);
+      position: relative;
+      touch-action: none;
+      cursor: grab;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .jog-indicator {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      top: 0;
+      left: 0;
+      pointer-events: none;
+    }
+
+    .jog-dimple {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #FF6B7D, #D93248);
+      box-shadow: 0 0 10px rgba(255, 90, 110, 0.8), inset 0 2px 4px rgba(0,0,0,0.35);
+      margin: 14px auto 0 auto;
+    }
+
+    .jog-center {
+      width: 78px;
+      height: 78px;
+      border-radius: 50%;
+      background: #111216;
+      border: 1px solid rgba(255,255,255,0.08);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--mono);
+      text-align: center;
+      padding: 4px;
+    }
+
+    .tab-panel {
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .tab-panel.active {
+      display: flex;
+    }
+
+    .switch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 7px 0;
+      border-bottom: 1px solid rgba(255,255,255,0.05);
+      cursor: pointer;
+    }
+    .switch-row:last-child {
+      border-bottom: none;
+    }
+    .pill-toggle {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 99px;
+      background: #262830;
+      color: #8E8882;
+    }
+    .pill-toggle.on {
+      background: var(--coral);
+      color: #fff;
+    }
+
+    .combo-steps {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin: 8px 0;
+    }
+    .combo-step {
+      background: #1D1F26;
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 11px;
+      padding: 8px 4px;
+      text-align: center;
+      font-family: var(--mono);
+      cursor: pointer;
+    }
+    .combo-step.armed {
+      border-color: var(--amber);
+      box-shadow: 0 0 10px rgba(245, 158, 11, 0.35);
+    }
+
+    .chassis-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--chassis-sub);
+      padding: 4px 2px 0 2px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- 1. TOP RECESSED 128x64 OLED WINDOW -->
+    <header class="oled-zone">
+      <div class="oled-top-row">
+        <div class="status-pill">
+          <span id="statusLed" class="led-dot demo"></span>
+          <span id="statusText">SIMULATED BEAN • 85%</span>
+        </div>
+        <span id="telemetrySub">4045mV • -54dBm</span>
+      </div>
+
+      <div class="oled-canvas-wrap" id="oledTapArea" title="Tap OLED to cycle face / trigger blink">
+        <canvas id="oledCanvas" width="256" height="128"></canvas>
+      </div>
+
+      <div class="oled-bottom-row">
+        <div>
+          <div id="oledChannel" class="oled-channel">01 // POOKIE COMPANION • TATAI</div>
+          <div id="oledHeadline" class="oled-headline">PRETTY GIRL TATAI ♥</div>
+        </div>
+        <div id="oledBadge" class="oled-badge">160 MHz</div>
+      </div>
+    </header>
+
+    <!-- 2. FLUSH PIANO KEYS + KNURLED METALLIC SEAM -->
+    <div class="seam-wrap">
+      <nav class="piano-strip" aria-label="Chassis Navigation">
+        <button class="piano-key active" data-tab="home" onclick="App.switchTab('home')">
+          <span class="lbl">HOME</span>
+          <span class="piano-led"></span>
+        </button>
+        <button class="piano-key" data-tab="play" onclick="App.switchTab('play')">
+          <span class="lbl">PLAY</span>
+          <span class="piano-led"></span>
+        </button>
+        <button class="piano-key" data-tab="studio" onclick="App.switchTab('studio')">
+          <span class="lbl">STUDIO</span>
+          <span class="piano-led"></span>
+        </button>
+        <button class="piano-key" data-tab="safety" onclick="App.switchTab('safety')">
+          <span class="lbl">SAFETY</span>
+          <span class="piano-led"></span>
+        </button>
+      </nav>
+      <div class="knurled-seam"></div>
+    </div>
+
+    <!-- 3. SPECKLED CERAMIC STONE / MATTE OBSIDIAN CHASSIS -->
+    <main class="chassis-body">
+      <div class="chassis-header">
+        <span class="screw">+</span>
+        <span>LB-01 TACTILE × DEERFLOW • TATAI EDITION</span>
+        <span class="screw">+</span>
+      </div>
+
+      <!-- iOS Direct Install Hint (auto-hides once installed on Home Screen) -->
+      <div id="a2hsBanner" class="a2hs-banner">
+        <div style="font-size: 11px; line-height: 1.35;">
+          <div style="font-family: var(--mono); font-weight: 800; color: #FF7586;">📲 DIRECT iPHONE INSTALL</div>
+          <div style="color: #D6CEC8;">Tap Safari <b>Share ↑</b> → <b>Add to Home Screen</b> for the full-screen native app icon!</div>
+        </div>
+        <button class="btn-dark" onclick="App.dismissInstallBanner()" style="padding: 6px 9px;">✕</button>
+      </div>
+
+      <!-- Command Confirmation Toast -->
+      <div id="toastBar" class="toast-bar">
+        <span id="toastMsg">Ready.</span>
+        <span style="color: var(--rose); font-weight: 800;">OK</span>
+      </div>
+
+      <!-- ==================== TAB 1: HOME ==================== -->
+      <section id="panel-home" class="tab-panel active">
+        <div class="tile">
+          <div class="tile-hdr">
+            <span class="tile-title">01 // HEARTBEAT & CONNECTION</span>
+            <span id="connModeTag" class="tile-sub">DEMO ACTIVE</span>
+          </div>
+          <button class="btn-coral" onclick="App.sendHeartbeat()">
+            ♥ SEND HEARTBEAT TO TATAI'S BEAN
+          </button>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px;">
+            <button class="btn-dark" id="btnBleConnect" onclick="App.connectWebBle()">
+              🔵 PAIR REAL BLE
+            </button>
+            <button class="btn-dark" id="btnSkinToggle" onclick="App.toggleSkin()">
+              🪨 SKIN: CERAMIC
+            </button>
+          </div>
+        </div>
+
+        <div class="bento-2">
+          <div class="tile">
+            <div class="tile-title">02 // BATTERY</div>
+            <div id="batPctVal" class="metric-big">85%</div>
+            <div id="batMvVal" class="tile-sub">4045 mV • 1S LiPo OK</div>
+          </div>
+          <div class="tile">
+            <div class="tile-title">03 // PROXIMITY</div>
+            <div id="radarDistVal" class="metric-big">0.8 m</div>
+            <div id="radarRssiVal" class="tile-sub">IMMEDIATE • -54 dBm</div>
+          </div>
+        </div>
+
+        <div class="tile">
+          <div class="tile-hdr">
+            <span class="tile-title">04 // SECRET LOVE NOTES (NVS 01–20)</span>
+            <span id="noteSlotBadge" class="tile-sub">SLOT #01</span>
+          </div>
+          <div style="display: flex; gap: 6px; margin-bottom: 8px;">
+            <select id="noteSlotSelect" class="inp" style="width: 105px;" onchange="App.onNoteSlotChange()">
+              <option value="0">SLOT #01</option>
+              <option value="1">SLOT #02</option>
+              <option value="2">SLOT #03</option>
+              <option value="3">SLOT #04</option>
+              <option value="4">SLOT #05</option>
+            </select>
+            <input id="loveNoteInput" class="inp" maxlength="46" value="Pretty girl Tatai <3" placeholder="Write secret note..." />
+          </div>
+          <button class="btn-dark" style="width: 100%;" onclick="App.syncLoveNote()">
+            ✉ BEAM LOVE NOTE TO OLED & NVS (0x09)
+          </button>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 2: PLAY ==================== -->
+      <section id="panel-play" class="tab-panel">
+        <div class="tile">
+          <div class="tile-hdr">
+            <span class="tile-title">05 // TACTILE ROTARY JOG DIAL</span>
+            <div class="chip-row">
+              <button id="jogModeSpinner" class="chip active" onclick="App.setJogMode('SPINNER')">SPINNER</button>
+              <button id="jogModeFaces" class="chip" onclick="App.setJogMode('FACES')">FACES</button>
+            </div>
+          </div>
+
+          <div class="jog-wrap">
+            <div id="jogWheel" class="jog-wheel">
+              <div id="jogIndicator" class="jog-indicator">
+                <div class="jog-dimple"></div>
+              </div>
+              <div class="jog-center">
+                <div style="font-size: 9px; color: var(--oled-muted);" id="jogCenterSub">CHOICE</div>
+                <div style="font-size: 12px; font-weight: 800; color: var(--rose); margin-top: 2px;" id="jogCenterVal">BOBA</div>
+              </div>
+            </div>
+            <div class="tile-sub" style="margin-top: 10px;">Drag wheel in a circle — 18° detents</div>
+          </div>
+
+          <div style="display: flex; gap: 8px; margin-top: 10px;">
+            <input id="decisionInput" class="inp" value="Pizza, Boba, Coffee, Movie, Cuddles" />
+            <button class="btn-dark" onclick="App.spinRandomChoice()">SPIN 🎲</button>
+          </div>
+        </div>
+
+        <div class="bento-2">
+          <div class="tile">
+            <div class="tile-title">06 // FIND MY BEAN</div>
+            <div class="tile-sub" style="margin: 6px 0 10px 0;">Chirp + haptic buzz + OLED pulse</div>
+            <button class="btn-dark" style="width: 100%;" onclick="App.pingFind()">🔔 PING BEAN</button>
+          </div>
+          <div class="tile">
+            <div class="tile-title">07 // NIGHTLIGHT</div>
+            <div class="tile-sub" style="margin: 6px 0 10px 0;">100% white OLED floodlight</div>
+            <button id="btnNightlight" class="btn-dark" style="width: 100%;" onclick="App.toggleNightlight()">💡 TORCH: OFF</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: STUDIO ==================== -->
+      <section id="panel-studio" class="tab-panel">
+        <div class="tile">
+          <div class="tile-hdr">
+            <span class="tile-title">08 // PERSONALITY PACK & SHADER</span>
+            <span id="shaderBadge" class="tile-sub">SOLID</span>
+          </div>
+          <div class="tile-sub" style="margin-bottom: 5px;">PACK FILTER (0x14)</div>
+          <div class="chip-row" id="packChips" style="margin-bottom: 10px;"></div>
+          <div class="tile-sub" style="margin-bottom: 5px;">1-BIT CRT / DOT SHADER (0x13)</div>
+          <div class="chip-row" id="shaderChips"></div>
+        </div>
+
+        <div class="tile">
+          <div class="tile-hdr">
+            <span class="tile-title">09 // GOTCHA 20-EXPRESSION MATRIX</span>
+            <span id="activeFaceLabel" class="tile-sub">#00 NORMAL</span>
+          </div>
+          <div id="exprGrid" class="expr-grid"></div>
+        </div>
+
+        <div class="tile">
+          <div class="tile-hdr">
+            <span class="tile-title">10 // NVS COMBO SEQUENCER (0x15)</span>
+            <div class="chip-row">
+              <button id="comboSlot0" class="chip active" onclick="App.selectComboSlot(0)">HEARTBEAT</button>
+              <button id="comboSlot1" class="chip" onclick="App.selectComboSlot(1)">PETTING</button>
+            </div>
+          </div>
+          <div class="tile-sub">Tap a step below to arm it, then tap any face above to assign:</div>
+          <div id="comboStepsRow" class="combo-steps"></div>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+            <button class="btn-dark" onclick="App.previewCombo()">▶ PREVIEW ON OLED</button>
+            <button class="btn-dark active" onclick="App.saveCombo()">💾 SAVE NVS</button>
+          </div>
+        </div>
+
+        <div class="tile">
+          <div class="tile-hdr">
+            <span class="tile-title">11 // SERVER TRACKER IOT (0x16–0x18)</span>
+            <button id="btnSrvPreview" class="chip" onclick="App.toggleServerPreview()">OLED CARD</button>
+          </div>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 6px;">
+            <input id="srvSsid" class="inp" placeholder="Wi-Fi SSID" value="Home_WiFi" />
+            <input id="srvPass" class="inp" type="password" placeholder="Wi-Fi Pass" value="" />
+          </div>
+          <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 6px; margin-bottom: 8px;">
+            <input id="srvHost" class="inp" placeholder="Server Host / IP" value="192.168.1.100" />
+            <input id="srvPort" class="inp" placeholder="Port" value="9876" />
+          </div>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+            <button class="btn-dark" onclick="App.syncServerConfig()">📡 SYNC TARGET</button>
+            <button class="btn-dark" onclick="App.cycleServerSubpage()">↻ SUBPAGE (1–4)</button>
+          </div>
+        </div>
+
+        <div class="tile">
+          <div class="tile-hdr">
+            <span class="tile-title">12 // UNIVERSAL 128×64 VIDEO PLAYER</span>
+            <span id="videoClipBadge" class="tile-sub">IDLE</span>
+          </div>
+          <div class="tile-sub" style="margin-bottom: 8px;">
+            Pick any <b>MP4 / MOV / GIF / Photo</b> from iPhone Photos or run built-in clips — real-time <b>1-Bit Atkinson Dithering</b> + BLE <code>0x19</code> RLE streaming!
+          </div>
+
+          <input id="mediaFileInput" type="file" accept="image/*,video/*" style="display:none" onchange="App.handleMediaFile(event)" />
+
+          <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 8px; margin-bottom: 8px;">
+            <button class="btn-coral" style="padding: 10px 12px; border-radius: 12px;" onclick="document.getElementById('mediaFileInput').click()">
+              🎞 PICK VIDEO / PHOTO
+            </button>
+            <button id="btnVideoInvert" class="btn-dark" onclick="App.toggleVideoInvert()">
+              INVERT: OFF
+            </button>
+          </div>
+
+          <div class="chip-row" style="margin-bottom: 10px;">
+            <button class="chip" onclick="App.loadPresetClip('LOVE_ME_NOT')">🎵 LOVE ME NOT</button>
+            <button class="chip" onclick="App.loadPresetClip('BATMAN')">🦇 BATMAN</button>
+            <button class="chip" onclick="App.loadPresetClip('HEARTWAVE')">♥ HEARTWAVE</button>
+            <button class="chip" onclick="App.loadPresetClip('STARFIELD')">✦ STARFIELD</button>
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+            <button id="btnVideoPlay" class="btn-dark active" onclick="App.toggleVideoPlayback()">▶ STREAM / PLAY</button>
+            <button class="btn-dark" onclick="App.stopVideoPlayer()">■ STOP & CLEAR</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 4: SAFETY ==================== -->
+      <section id="panel-safety" class="tab-panel">
+        <div class="tile" id="demoModeTile" style="border-color: rgba(16, 185, 129, 0.5);">
+          <div class="tile-hdr" style="margin-bottom: 4px;">
+            <span class="tile-title" id="demoModeTitle" style="color: var(--emerald);">● SIMULATED BEAN (DEMO ACTIVE)</span>
+            <button id="btnDemoToggle" class="btn-dark active" onclick="App.toggleDemoMode()">STOP DEMO</button>
+          </div>
+          <div class="tile-sub">
+            Hardware-free simulator enabled so you can test 100% of Lil Bean on iPhone before soldering your circuit. (For real BLE on iPhone later, open this URL in Bluefy or use the native IPA).
+          </div>
+        </div>
+
+        <div class="tile">
+          <div class="tile-hdr">
+            <span class="tile-title">EMERGENCY LOST & SOS FINDER</span>
+            <button class="chip" onclick="App.previewLostCard()">PREVIEW OLED LOST</button>
+          </div>
+          <div style="display: flex; gap: 8px;">
+            <input id="finderPhoneInput" class="inp" value="01849630774" maxlength="19" placeholder="Emergency Phone" />
+            <button class="btn-dark active" onclick="App.syncFinderPhone()">SYNC</button>
+          </div>
+        </div>
+
+        <div class="tile">
+          <div class="tile-hdr">
+            <span class="tile-title">FEATURE MATRIX (9/9 ARMED)</span>
+            <span id="activeFeatBadge" class="tile-sub">9/9 ON</span>
+          </div>
+          <div id="featureMatrixList"></div>
+        </div>
+
+        <div class="tile" id="safetyGuardTile">
+          <div class="tile-hdr" style="margin-bottom: 4px;">
+            <div>
+              <div class="tile-title" id="guardTitle">🔒 SAFETY GUARD COVER</div>
+              <div class="tile-sub">Flip open protective red cover to reveal Unpair</div>
+            </div>
+            <button class="btn-dark" id="btnFlipGuard" style="background:#991B1B; border-color:#EF4444;" onclick="App.toggleSafetyGuard()">
+              FLIP ▼
+            </button>
+          </div>
+          <div id="unpairZone" style="display:none; margin-top: 10px;">
+            <button class="btn-coral" style="background: #DC2626;" onclick="App.unpairBean()">
+              ✕ UNPAIR & RESET BOND (0x03)
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <footer class="chassis-footer">
+        <span class="screw">+</span>
+        <span>FW v1.0.1 • HW 0x4C42 • ESP32-C3 + SH1106</span>
+        <span class="screw">+</span>
+      </footer>
+    </main>
+  </div>
+
+  <script src="./app.js"></script>
+</body>
+</html>

@@ -1,0 +1,30 @@
+{
+  "name": "Lil Bean Companion",
+  "short_name": "Lil Bean",
+  "description": "LB-01 Tactile × DeerFlow Companion for Tatai — Gotcha 20-Face Engine, Combo Sequencer, Server Tracker IoT & Universal 128×64 OLED Video Player.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#211B19",
+  "theme_color": "#211B19",
+  "icons": [
+    {
+      "src": "./icons/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
