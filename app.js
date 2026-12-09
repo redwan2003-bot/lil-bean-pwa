@@ -84,6 +84,7 @@
   // --- App State ---
   const state = {
     tab: 'home',
+    studioPro: localStorage.getItem('lb_studio_pro') === '1',
     obsidian: localStorage.getItem('lb_skin') === 'obsidian',
     demoMode: true,
     bleConnected: false,
@@ -694,11 +695,19 @@
     ctx.fillStyle = '#140F0E';
     ctx.fillRect(0, 0, 256, 128);
 
+    // ST7789V RGB565 Color-Accent Tinting (matches physical 1.69" IPS display!)
+    let litColor = '#F6F1EC';
+    if (state.nightlight) litColor = '#FFFFFF';
+    else if (state.oledMode === 'HEARTBEAT' || state.oledMode === 'NOTE') litColor = '#FF5A6E';
+    else if (state.oledMode === 'SERVER') litColor = '#5EEAD4';
+    else if (state.oledMode === 'SPINNER') litColor = '#FBBF24';
+    else if (state.oledMode === 'LOST' || state.oledMode === 'PING') litColor = '#FB7185';
+
     // Subtle inactive dot grid + glowing phosphor lit pixels
     for (let y = 0; y < H; y++) {
       for (let x = 0; x < W; x++) {
         if (fb[y * W + x]) {
-          ctx.fillStyle = state.nightlight ? '#FFFFFF' : '#F6F1EC';
+          ctx.fillStyle = litColor;
           ctx.fillRect(x * 2, y * 2, 1.85, 1.85);
         } else if ((x & 1) === 0 && (y & 1) === 0) {
           ctx.fillStyle = 'rgba(255,255,255,0.025)';
@@ -1073,6 +1082,18 @@
       document.getElementById('oledChannel').textContent = labels[tab] || labels.home;
     },
 
+    setStudioPro(isPro) {
+      haptic(10);
+      state.studioPro = !!isPro;
+      localStorage.setItem('lb_studio_pro', state.studioPro ? '1' : '0');
+      document.getElementById('btnStudioSimple')?.classList.toggle('active', !state.studioPro);
+      document.getElementById('btnStudioPro')?.classList.toggle('active', state.studioPro);
+      const sub = document.getElementById('studioModeSub');
+      if (sub) sub.textContent = state.studioPro ? 'Pro Engineering View (All Controls)' : 'Simple Gift View (Tatai)';
+      const srvTile = document.getElementById('studioServerTile');
+      if (srvTile) srvTile.style.display = state.studioPro ? 'block' : 'none';
+    },
+
     toggleSkin() {
       haptic(12);
       state.obsidian = !state.obsidian;
@@ -1410,6 +1431,7 @@
     renderStudioControls();
     renderFeatureMatrix();
     initJogWheel();
+    App.setStudioPro(state.studioPro);
     refreshTelemetryUi();
     requestAnimationFrame(tickLoop);
 

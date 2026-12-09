@@ -816,6 +816,19 @@
 
       <!-- ==================== TAB 3: STUDIO ==================== -->
       <section id="panel-studio" class="tab-panel">
+        <div class="tile" style="padding: 10px 14px;">
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+            <div>
+              <div class="tile-title" style="margin-bottom: 2px;">STUDIO MODE</div>
+              <div id="studioModeSub" class="tile-sub">Simple Gift View (Tatai)</div>
+            </div>
+            <div class="chip-row">
+              <button id="btnStudioSimple" class="chip active" onclick="App.setStudioPro(false)">SIMPLE ♥</button>
+              <button id="btnStudioPro" class="chip" onclick="App.setStudioPro(true)">PRO ⚙</button>
+            </div>
+          </div>
+        </div>
+
         <div class="tile">
           <div class="tile-hdr">
             <span class="tile-title">08 // PERSONALITY PACK & SHADER</span>
@@ -851,7 +864,7 @@
           </div>
         </div>
 
-        <div class="tile">
+        <div id="studioServerTile" class="tile" style="display:none;">
           <div class="tile-hdr">
             <span class="tile-title">11 // SERVER TRACKER IOT (0x16–0x18)</span>
             <button id="btnSrvPreview" class="chip" onclick="App.toggleServerPreview()">OLED CARD</button>
