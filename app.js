@@ -248,10 +248,11 @@
       return;
     }
 
-    const gx = Math.round(Math.sin(nowMs / 1700) * 2);
+    const gx = Math.round(Math.sin(nowMs / 1700) * 2) + ((nowMs % 7500 >= 3200 && nowMs % 7500 < 4100) ? 2 : (nowMs % 7500 >= 4100 && nowMs % 7500 < 4900) ? -2 : 0);
     const gy = Math.round(Math.cos(nowMs / 2100) * 1);
     const lx = 40 + gx, rx = 88 + gx, ey = 28 + gy;
-    const blink = state.isBlinking;
+    const dblBlink = (nowMs % 7500 >= 6800 && nowMs % 7500 < 6920) || (nowMs % 7500 >= 7050 && nowMs % 7500 < 7170);
+    const blink = state.isBlinking || dblBlink;
 
     const drawStdEye = (cx, cy) => {
       if (blink) {
@@ -702,6 +703,13 @@
     else if (state.oledMode === 'SERVER') litColor = '#5EEAD4';
     else if (state.oledMode === 'SPINNER') litColor = '#FBBF24';
     else if (state.oledMode === 'LOST' || state.oledMode === 'PING') litColor = '#FB7185';
+    else if (state.oledMode === 'FACE') {
+      const e = state.activeExpr;
+      if (e === 1 || e === 3 || e === 4) litColor = '#FF5A6E';
+      else if (e === 7 || e === 8) litColor = '#FBBF24';
+      else if (e === 5 || e === 6 || e === 11 || e === 18) litColor = '#5EEAD4';
+      else if (e === 13 || e === 15) litColor = '#FB7185';
+    }
 
     // Subtle inactive dot grid + glowing phosphor lit pixels
     for (let y = 0; y < H; y++) {
