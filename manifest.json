@@ -1,7 +1,7 @@
 {
-  "name": "Lil Bean Companion",
-  "short_name": "Lil Bean",
-  "description": "LB-01 Tactile × DeerFlow Companion for Tatai — Gotcha 20-Face Engine, Combo Sequencer, Server Tracker IoT & Universal 128×64 OLED Video Player.",
+  "name": "MOTE (MT-01) Companion",
+  "short_name": "MOTE",
+  "description": "MOTE (MT-01) ESP32-S3 Pocket AI Companion — 20-Face Engine, 45° Fingerprint Unlock, Spark Dish Focus, LAN Telemetry & 128×64 Video Player.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
